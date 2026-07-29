@@ -1,0 +1,3 @@
+name: sub2api-account
+base_url: http://YOUR_SUB2API_HOST:18080
+service_token_env: HERMES_INTEGRATION_TOKEN
