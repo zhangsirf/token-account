@@ -25,6 +25,11 @@ STATE_DIR = SKILL_DIR / "state"
 STATE_FILE = STATE_DIR / "orders.json"
 LOCK_FILE = STATE_DIR / "orders.lock"
 IMAGE_DIR = HERMES_HOME / "image_cache"
+PROVIDER_ALIASES = {
+    "weixin": "wechat",
+    "wecom": "wechat",
+    "wecom_callback": "wechat",
+}
 
 
 class BridgeError(RuntimeError):
@@ -78,6 +83,7 @@ def load_dotenv(path: Path) -> None:
 
 def identity() -> tuple[str, str]:
     provider = os.environ.get("HERMES_SESSION_PLATFORM", "").strip().lower()
+    provider = PROVIDER_ALIASES.get(provider, provider)
     user_id = os.environ.get("HERMES_SESSION_USER_ID", "").strip()
     if not provider or not user_id:
         raise BridgeError("missing authenticated Hermes session identity")
@@ -263,6 +269,26 @@ def recharge(args: argparse.Namespace) -> dict[str, Any]:
     return decorate_order(order, reused=False)
 
 
+def claim_binding(args: argparse.Namespace) -> dict[str, Any]:
+    code = args.code.strip().upper()
+    if not code.startswith("HMS-") or len(code) < 8:
+        raise BridgeError("invalid Hermes binding code")
+    provider, user_id = identity()
+    binding = api_request(
+        "POST",
+        "/bindings/claim",
+        {
+            "code": code,
+            "provider": provider,
+            "provider_user_id": user_id,
+        },
+    )
+    uuid = binding.get("uuid")
+    if not uuid:
+        raise BridgeError("Sub2API binding response is missing UUID")
+    return {"provider": provider, "uuid": uuid}
+
+
 def read_balance(args: argparse.Namespace) -> dict[str, Any]:
     account = api_request("GET", "/me")
     balance = account.get("balance")
@@ -281,6 +307,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    bind_parser = subparsers.add_parser("bind")
+    bind_parser.add_argument("code")
+    bind_parser.set_defaults(handler=claim_binding)
+
     recharge_parser = subparsers.add_parser("recharge")
     recharge_parser.add_argument("amount")
     recharge_parser.add_argument("--payment-type", default="alipay")
@@ -298,6 +328,9 @@ def main() -> int:
         result = args.handler(args)
         if args.command == "balance":
             print(f"余额：**{result['balance']}**\n\n账户状态：**{result['status']}**")
+            return 0
+        if args.command == "bind":
+            print(f"绑定成功\n\n平台：**{result['provider']}**\n\n账户 UUID：**{result['uuid']}**")
             return 0
         print(json.dumps({"ok": True, "data": result}, ensure_ascii=False))
         return 0

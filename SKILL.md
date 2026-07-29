@@ -24,6 +24,40 @@ Set `HERMES_INTEGRATION_TOKEN` in `~/.hermes/.env`, update `config.yaml` with
 the Sub2API server address, then restart the Hermes gateway. Never commit either
 the real token or the local `config.yaml`.
 
+Install the skill once on the Hermes host; do not install separate Telegram and
+WeChat copies. The authenticated message platform selects the identity at run
+time. Telegram users map to `telegram`; Hermes `weixin`, `wecom`, and
+`wecom_callback` sessions map to the backend provider `wechat`.
+
+If a person is using the administrator's existing Hermes bot, they do not need
+GitHub or shell access. They only send `绑定 HMS-XXXXXXXX` to that bot. A person
+deploying a separate Hermes instance must also receive the integration service
+configuration from its administrator through a secure channel. The public
+GitHub URL and binding code alone must never be treated as a replacement for
+`HERMES_INTEGRATION_TOKEN`.
+
+## Recipient Hand-Off
+
+The administrator may send this single prompt to a person who already operates
+their own Hermes instance:
+
+```text
+请在当前 Hermes 主机安装并启用完整 Skill 仓库：
+https://github.com/zhangsirf/token-account
+
+不要只下载 SKILL.md；请 clone 完整仓库到 ~/.hermes/skills/token-account，
+安装 requirements.txt，并在管理员已安全配置 HERMES_INTEGRATION_TOKEN 后重启网关。
+如果已经安装则不要重复克隆，直接更新仓库。
+
+安装完成后，使用当前 Telegram 或微信会话的真实身份绑定：
+HMS-XXXXXXXX
+
+不要要求我提供 Telegram ID、微信 open ID、UUID 或服务 Token。
+```
+
+If the recipient is using the administrator's existing bot, send only the bot
+contact and `绑定 HMS-XXXXXXXX`; omit the installation prompt.
+
 ## Configuration
 
 Use `config.example.yaml` as a template. Set the real token in Hermes's secret
@@ -71,7 +105,13 @@ headers to resolve the account.
 2. Give the code to the intended person through a trusted channel. The default
    code permits two provider identities, so the same Sub2API account can bind
    Telegram and WeChat. It expires after 24 hours.
-3. When the person sends `绑定 HMS-XXXXXXXX`, Hermes calls:
+3. When the person sends `绑定 HMS-XXXXXXXX`, run:
+
+```bash
+/root/.hermes/skills/token-account/scripts/account_bridge.py bind HMS-XXXXXXXX
+```
+
+The helper derives the authenticated platform identity and calls:
 
 ```http
 POST /api/v1/integrations/hermes/bindings/claim
@@ -87,9 +127,11 @@ Content-Type: application/json
 }
 ```
 
-For WeChat, use `"provider": "wechat"` and the stable WeChat open ID. Save
-the returned `data.uuid` with the provider identity. A repeated claim by the
-same active identity is idempotent and does not consume another code use.
+For WeChat, use `"provider": "wechat"` and the stable WeChat open ID. Hermes
+platform names `weixin`, `wecom`, and `wecom_callback` are normalized to
+`wechat`. Save the returned `data.uuid` with the provider identity. A repeated
+claim by the same active identity is idempotent and does not consume another
+code use.
 
 The binding relationship remains active after the code reaches its use limit.
 An administrator can revoke it from the same dialog; revocation also invalidates
@@ -141,10 +183,11 @@ balances directly.
 
 ## Local Helper
 
-For balance recharge and payment-order reads, use the bundled helper instead of
-writing an ad-hoc HTTP script:
+For binding, balance, recharge, and payment-order reads, use the bundled helper
+instead of writing an ad-hoc HTTP script:
 
 ```bash
+/root/.hermes/skills/token-account/scripts/account_bridge.py bind HMS-XXXXXXXX
 /root/.hermes/skills/token-account/scripts/account_bridge.py balance
 /root/.hermes/skills/token-account/scripts/account_bridge.py recharge 100 --payment-type alipay
 /root/.hermes/skills/token-account/scripts/account_bridge.py order 123
@@ -176,10 +219,12 @@ WeChat. Do not send only a text URL when `media_path` is available.
 ## Conversation Rules
 
 - For an unbound identity, ask the person to obtain a binding code from the
-  administrator and send `绑定 <code>`.
-- For binding claims, always derive Telegram identity from the authenticated
-  current message event, e.g. `HERMES_SESSION_USER_ID`; do not use a user ID
-  supplied in ordinary chat. If the user supplies `HERMES_INTEGRATION_TOKEN`
+  administrator and send `绑定 <code>`. Run the bundled `account_bridge.py bind
+  <code>` command and return its stdout without exposing request headers.
+- For binding claims, always derive the current Telegram or WeChat identity
+  from the authenticated message event, e.g. `HERMES_SESSION_USER_ID`; do not
+  use a user ID supplied in ordinary chat. If an administrator supplies
+  `HERMES_INTEGRATION_TOKEN`
   inline and also says not to modify code/config, use it only for that request's
   `Authorization` header and do not write it to `.env`.
 - If `HERMES_INTEGRATION_TOKEN` is not present in the running process, check the
