@@ -15,10 +15,24 @@ Hermes 的账户绑定、余额查询和充值 Skill，同时支持 Telegram 与
 Hermes 会自动使用当前 Telegram 身份或微信身份，用户不要手工提供平台 ID、
 UUID 或服务 Token。
 
-## 安装到自己的 Hermes
+## 给用户的绑定指令
 
-你的公开账户服务地址已经预填为 `http://104.248.211.46:18080`。把下面整段
-内容连同真实绑定码直接发给对方的 Hermes：
+管理员生成绑定码后，通过私聊发给指定用户。用户向管理员现有的 Hermes
+机器人发送：
+
+```text
+请使用当前 Telegram 或微信会话身份绑定账户：
+HMS-XXXXXXXX
+
+不要要求我提供用户 ID、微信 open ID、UUID 或服务 Token。
+完成后只回复绑定成功或失败，以及识别到的平台。
+```
+
+普通用户不需要 GitHub 地址，也不需要安装 Skill。
+
+## 管理员安装
+
+如果对方是自己 Hermes 主机的可信管理员，可以把下面整段发给他的 Hermes：
 
 ```text
 请直接执行安装或更新并完成绑定，不要只回复操作说明。
@@ -27,19 +41,23 @@ Skill 仓库：https://github.com/zhangsirf/token-account
 绑定码：HMS-XXXXXXXX
 
 执行要求：
-1. 检查 ~/.hermes/skills/token-account。
-2. 如果目录不存在，clone 完整仓库到该目录；不要只下载 SKILL.md。
-3. 如果目录已经是该 Git 仓库，执行 git pull --ff-only 更新，不要重复克隆。
-4. 执行 ~/.hermes/skills/token-account/scripts/install.sh。
-5. 如果安装结果是 TOKEN_CONFIGURED=0，不要向普通用户索要 Token；只说明需要 Hermes 管理员配置 HERMES_INTEGRATION_TOKEN，然后停止绑定。
-6. 配置正常时，执行 account_bridge.py bind HMS-XXXXXXXX。
-7. 必须使用当前消息的 HERMES_SESSION_PLATFORM 和 HERMES_SESSION_USER_ID；不要要求我提供 Telegram ID、微信 open ID、UUID 或服务 Token。
-8. Telegram 与微信共用这一份 Skill，不要安装两个副本。微信 weixin/wecom 身份自动按 wechat 绑定。
-9. 完成后刷新 Skills；如果无法自动刷新，只告诉我发送 /reload-skills。
-10. 最终只报告安装或更新结果、绑定结果和识别到的平台，不要显示 Token、请求头或原始接口响应。
+1. 仅在当前请求者有权管理这台 Hermes 主机时继续；否则停止并说明需要管理员操作。
+2. 检查 ~/.hermes/skills/token-account。目录不存在时 clone 完整仓库；如果已经是该仓库，执行 git pull --ff-only；如果是其他非 Git 目录，不要覆盖。
+3. 不要只下载 SKILL.md，必须执行 ~/.hermes/skills/token-account/scripts/install.sh。
+4. 如果结果为 TOKEN_CONFIGURED=0，不要向普通用户索要 Token；只说明需要管理员配置 HERMES_INTEGRATION_TOKEN，然后停止绑定。
+5. 配置正常时，执行 account_bridge.py bind HMS-XXXXXXXX。
+6. 必须使用当前消息的 HERMES_SESSION_PLATFORM 和 HERMES_SESSION_USER_ID；不要要求我提供用户 ID、微信 open ID、UUID 或服务 Token。
+7. Telegram 与微信共用一份 Skill，不要安装两个副本；weixin/wecom 身份按 wechat 绑定。
+8. 完成后刷新 Skills；无法自动刷新时只告诉我发送 /reload-skills。最终只报告安装或更新结果、绑定结果和平台，不显示 Token、请求头或原始响应。
 ```
 
-独立部署仍需要 Hermes 管理员安全配置 `HERMES_INTEGRATION_TOKEN`。公开 GitHub
-地址、API 地址与绑定码不能替代该服务端密钥，不要把密钥发给普通用户或提交到仓库。
+账户服务地址已预填为 `http://104.248.211.46:18080`。管理员必须通过安全方式
+配置 `HERMES_INTEGRATION_TOKEN`，然后发送 `/reload-skills`。
+
+## 安全边界
+
+不要把共享服务 Token 发给普通用户，也不要让陌生人的独立 Hermes 使用同一个
+Token。掌握该 Token 的人可以修改客户端并伪造平台身份。绑定码应只通过私聊发给
+指定用户；如果发错人或泄露，应立即在管理后台撤销并重新生成。
 
 命令行安装方式见 [SKILL.md](SKILL.md)。

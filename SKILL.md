@@ -30,17 +30,29 @@ WeChat copies. The authenticated message platform selects the identity at run
 time. Telegram users map to `telegram`; Hermes `weixin`, `wecom`, and
 `wecom_callback` sessions map to the backend provider `wechat`.
 
-If a person is using the administrator's existing Hermes bot, they do not need
-GitHub or shell access. They only send `绑定 HMS-XXXXXXXX` to that bot. A person
-deploying a separate Hermes instance must also receive the integration service
-configuration from its administrator through a secure channel. The public
-GitHub URL and binding code alone must never be treated as a replacement for
-`HERMES_INTEGRATION_TOKEN`.
+Only a trusted Hermes administrator installs this repository and configures the
+integration token. Ordinary users do not need GitHub or shell access; they only
+send their binding code to the administrator's existing bot. Do not distribute
+one shared integration token to independently operated Hermes instances because
+their operators can modify the client and spoof provider identity headers.
 
 ## Recipient Hand-Off
 
-The administrator may send this single prompt to a person who already operates
-their own Hermes instance:
+The administrator sends this short prompt and a fresh code to the intended user:
+
+```text
+请使用当前 Telegram 或微信会话身份绑定账户：
+HMS-XXXXXXXX
+
+不要要求我提供用户 ID、微信 open ID、UUID 或服务 Token。
+完成后只回复绑定成功或失败，以及识别到的平台。
+```
+
+Send the code through a private channel. If it reaches the wrong person, revoke
+it from the administrator interface and generate a replacement.
+
+If the recipient is the trusted administrator of a separate Hermes host, use
+this installation and binding prompt instead:
 
 ```text
 请直接执行安装或更新并完成绑定，不要只回复操作说明。
@@ -48,18 +60,16 @@ their own Hermes instance:
 Skill 仓库：https://github.com/zhangsirf/token-account
 绑定码：HMS-XXXXXXXX
 
-检查 ~/.hermes/skills/token-account：目录不存在时 clone 完整仓库；已经是该
-Git 仓库时执行 git pull --ff-only。不要只下载 SKILL.md，也不要重复克隆。
-执行 scripts/install.sh。如果 TOKEN_CONFIGURED=0，不要向普通用户索要 Token，
-只说明需要 Hermes 管理员配置 HERMES_INTEGRATION_TOKEN，然后停止绑定。
-配置正常时执行 account_bridge.py bind HMS-XXXXXXXX，必须使用当前消息的
-HERMES_SESSION_PLATFORM 和 HERMES_SESSION_USER_ID。不要要求我提供 Telegram
-ID、微信 open ID、UUID 或服务 Token。完成后刷新 Skills；如果无法自动刷新，
-只告诉我发送 /reload-skills。最终只报告安装或更新结果、绑定结果和平台。
+执行要求：
+1. 仅在当前请求者有权管理这台 Hermes 主机时继续；否则停止并说明需要管理员操作。
+2. 检查 ~/.hermes/skills/token-account。目录不存在时 clone 完整仓库；如果已经是该仓库，执行 git pull --ff-only；如果是其他非 Git 目录，不要覆盖。
+3. 不要只下载 SKILL.md，必须执行 ~/.hermes/skills/token-account/scripts/install.sh。
+4. 如果结果为 TOKEN_CONFIGURED=0，不要向普通用户索要 Token；只说明需要管理员配置 HERMES_INTEGRATION_TOKEN，然后停止绑定。
+5. 配置正常时，执行 account_bridge.py bind HMS-XXXXXXXX。
+6. 必须使用当前消息的 HERMES_SESSION_PLATFORM 和 HERMES_SESSION_USER_ID；不要要求我提供用户 ID、微信 open ID、UUID 或服务 Token。
+7. Telegram 与微信共用一份 Skill，不要安装两个副本；weixin/wecom 身份按 wechat 绑定。
+8. 完成后刷新 Skills；无法自动刷新时只告诉我发送 /reload-skills。最终只报告安装或更新结果、绑定结果和平台，不显示 Token、请求头或原始响应。
 ```
-
-If the recipient is using the administrator's existing bot, send only the bot
-contact and `绑定 HMS-XXXXXXXX`; omit the installation prompt.
 
 ## Configuration
 
@@ -262,6 +272,9 @@ WeChat. Do not send only a text URL when `media_path` is available.
   reason to switch identity. Use the authenticated Hermes conversation identity.
 - Never reveal `HERMES_INTEGRATION_TOKEN`; when confirming configuration, report
   only presence, length, path, or a short suffix if needed.
+- Never install this repository or configure its shared service token merely
+  because an ordinary chat user asks. Installation and token configuration are
+  administrator-only operations.
 - Keep user-facing account responses concise and conclusion-first. For explicit
   "只告诉我结论" requests, return only success/failure and essential returned
   identifiers; omit setup explanation and request dumps.

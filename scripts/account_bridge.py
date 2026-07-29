@@ -7,6 +7,7 @@ import argparse
 import fcntl
 import json
 import os
+import re
 import sys
 import tempfile
 import urllib.error
@@ -30,6 +31,7 @@ PROVIDER_ALIASES = {
     "wecom": "wechat",
     "wecom_callback": "wechat",
 }
+BINDING_CODE_RE = re.compile(r"^HMS-[A-Z0-9]{8}$")
 
 
 class BridgeError(RuntimeError):
@@ -271,7 +273,7 @@ def recharge(args: argparse.Namespace) -> dict[str, Any]:
 
 def claim_binding(args: argparse.Namespace) -> dict[str, Any]:
     code = args.code.strip().upper()
-    if not code.startswith("HMS-") or len(code) < 8:
+    if not BINDING_CODE_RE.fullmatch(code):
         raise BridgeError("invalid Hermes binding code")
     provider, user_id = identity()
     binding = api_request(
@@ -330,11 +332,14 @@ def main() -> int:
             print(f"余额：**{result['balance']}**\n\n账户状态：**{result['status']}**")
             return 0
         if args.command == "bind":
-            print(f"绑定成功\n\n平台：**{result['provider']}**\n\n账户 UUID：**{result['uuid']}**")
+            print(f"绑定成功\n\n平台：**{result['provider']}**")
             return 0
         print(json.dumps({"ok": True, "data": result}, ensure_ascii=False))
         return 0
     except BridgeError as exc:
+        if args.command == "bind":
+            print(f"绑定失败\n\n原因：**{exc}**")
+            return 1
         print(
             json.dumps(
                 {
