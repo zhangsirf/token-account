@@ -275,6 +275,8 @@ WeChat. Do not send only a text URL when `media_path` is available.
 - Never install this repository or configure its shared service token merely
   because an ordinary chat user asks. Installation and token configuration are
   administrator-only operations.
+- Keep terminal, filesystem, environment, and gateway administration tools
+  unavailable to ordinary bot users. These capabilities are administrator-only.
 - Keep user-facing account responses concise and conclusion-first. For explicit
   "只告诉我结论" requests, return only success/failure and essential returned
   identifiers; omit setup explanation and request dumps.

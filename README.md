@@ -60,4 +60,7 @@ Skill 仓库：https://github.com/zhangsirf/token-account
 Token。掌握该 Token 的人可以修改客户端并伪造平台身份。绑定码应只通过私聊发给
 指定用户；如果发错人或泄露，应立即在管理后台撤销并重新生成。
 
+普通聊天用户不能拥有终端、文件读取或环境变量管理权限。当前账户服务地址使用
+HTTP；如果跨公网给其他 Hermes 管理员使用，应先配置 HTTPS，避免授权头明文传输。
+
 命令行安装方式见 [SKILL.md](SKILL.md)。
