@@ -1,6 +1,6 @@
 # token-account
 
-Hermes 的 Sub2API 账户绑定、余额查询和充值 Skill，同时支持 Telegram 与微信。
+Hermes 的账户绑定、余额查询和充值 Skill，同时支持 Telegram 与微信。
 同一台 Hermes 只安装一次，不需要为两个平台分别安装。
 
 ## 使用现有机器人
@@ -17,7 +17,7 @@ UUID 或服务 Token。
 
 ## 安装到自己的 Hermes
 
-你的公开 Sub2API 地址已经预填为 `http://104.248.211.46:18080`。把下面整段
+你的公开账户服务地址已经预填为 `http://104.248.211.46:18080`。把下面整段
 内容连同真实绑定码直接发给对方的 Hermes：
 
 ```text

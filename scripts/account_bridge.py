@@ -1,5 +1,5 @@
 #!/usr/local/lib/hermes-agent/venv/bin/python
-"""Reliable Hermes bridge client for Sub2API account and payment operations."""
+"""Reliable Hermes bridge client for account and payment operations."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def load_skill_config() -> dict[str, str]:
 
 def integration_base_url() -> str:
     config = load_skill_config()
-    base_url = os.environ.get("SUB2API_HERMES_BASE_URL", "").strip()
+    base_url = os.environ.get("ACCOUNT_BINDING_BASE_URL", "").strip()
     base_url = base_url or config.get("base_url", "").strip() or DEFAULT_BASE_URL
     base_url = base_url.rstrip("/")
     suffix = "/api/v1/integrations/hermes"
@@ -131,7 +131,7 @@ def api_request(method: str, path: str, body: dict[str, Any] | None = None) -> d
         raise BridgeError(str(exc)) from exc
     data = payload.get("data")
     if not isinstance(data, dict):
-        raise BridgeError("Sub2API returned an invalid response", payload=payload)
+        raise BridgeError("account service returned an invalid response", payload=payload)
     return data
 
 
@@ -201,7 +201,7 @@ def render_qr(order: dict[str, Any]) -> str:
     safe_user = "".join(ch for ch in user_id if ch.isalnum() or ch in "-_") or "unknown"
     order_id = str(order.get("order_id", "unknown"))
     IMAGE_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
-    path = IMAGE_DIR / f"sub2api-{safe_provider}-{safe_user}-order-{order_id}.png"
+    path = IMAGE_DIR / f"account-{safe_provider}-{safe_user}-order-{order_id}.png"
     image = qrcode.make(payload)
     image.save(path)
     os.chmod(path, 0o600)
@@ -285,7 +285,7 @@ def claim_binding(args: argparse.Namespace) -> dict[str, Any]:
     )
     uuid = binding.get("uuid")
     if not uuid:
-        raise BridgeError("Sub2API binding response is missing UUID")
+        raise BridgeError("account binding response is missing UUID")
     return {"provider": provider, "uuid": uuid}
 
 
@@ -294,7 +294,7 @@ def read_balance(args: argparse.Namespace) -> dict[str, Any]:
     balance = account.get("balance")
     status = account.get("status")
     if balance is None or status is None:
-        raise BridgeError("Sub2API account response is missing balance or status")
+        raise BridgeError("account response is missing balance or status")
     return {"balance": balance, "status": status}
 
 

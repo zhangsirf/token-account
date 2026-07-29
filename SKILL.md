@@ -1,13 +1,14 @@
 ---
-name: sub2api-hermes-account
-description: Use the Sub2API Hermes account bridge from Telegram or WeChat to bind a provider identity, read that user's balance, usage, subscriptions, payment methods, recharge QR code, and subscription order status. Use this skill when a Hermes user asks how much they used, how to recharge, how to subscribe, or asks to bind their Sub2API account.
+name: hermes-account-binding
+description: Use the Hermes account binding bridge from Telegram or WeChat to bind a provider identity, read that user's balance, usage, subscriptions, payment methods, recharge QR code, and subscription order status. Use this skill when a Hermes user asks how much they used, how to recharge, how to subscribe, or asks to bind their account.
 ---
 
-# Sub2API Hermes Account Skill
+# Hermes Account Binding Skill
 
-This skill is a server-side integration contract for Hermes. It does not make
-users log in to the Sub2API web page. Hermes keeps its integration token secret,
-and Sub2API resolves the current user from the provider identity headers.
+This skill is a server-side account integration contract for Hermes. It does not
+make users log in to an account web page. Hermes keeps its integration token
+secret, and the account service resolves the current user from the provider
+identity headers.
 
 ## Installation
 
@@ -19,7 +20,7 @@ git clone https://github.com/zhangsirf/token-account.git ~/.hermes/skills/token-
 ~/.hermes/skills/token-account/scripts/install.sh
 ```
 
-The public Sub2API base URL is preconfigured as `http://104.248.211.46:18080`.
+The public account service URL is preconfigured as `http://104.248.211.46:18080`.
 Set `HERMES_INTEGRATION_TOKEN` in `~/.hermes/.env`, then run `/reload-skills`
 or restart the Hermes gateway. Never commit either the real token or the local
 `config.yaml`.
@@ -66,14 +67,14 @@ Use `config.example.yaml` as a template. Set the real token in Hermes's secret
 store or server environment, never in a user-visible skill message:
 
 ```yaml
-name: sub2api-account
+name: account-binding
 base_url: http://104.248.211.46:18080
 service_token_env: HERMES_INTEGRATION_TOKEN
 ```
 
-The base URL can use the server IP. The Sub2API service token must be a long,
-random value and must match the `HERMES_INTEGRATION_TOKEN` value used by the
-Sub2API container. Do not put the token or a production UUID in this file.
+The base URL can use the server IP. The integration service token must be a
+long, random value and must match the `HERMES_INTEGRATION_TOKEN` value used by
+the account service. Do not put the token or a production UUID in this file.
 
 ## Per-User State
 
@@ -82,7 +83,7 @@ Hermes must keep state separately for each provider identity:
 ```text
 provider: telegram | wechat
 provider_user_id: stable Telegram user ID or WeChat open ID
-sub2api_uuid: UUID returned by the binding flow (display/reference only)
+account_uuid: UUID returned by the binding flow (display/reference only)
 bound: true
 ```
 
@@ -101,11 +102,11 @@ headers to resolve the account.
 
 ## Binding Flow
 
-1. An administrator opens **用户管理 -> 更多 -> Hermes 绑定** for a Sub2API
+1. An administrator opens **用户管理 -> 更多 -> Hermes 绑定** for an account
    user and clicks **生成绑定码**. The dialog displays a UUID and a code such
    as `HMS-XXXXXXXX`.
 2. Give the code to the intended person through a trusted channel. The default
-   code permits two provider identities, so the same Sub2API account can bind
+   code permits two provider identities, so the same account can bind
    Telegram and WeChat. It expires after 24 hours.
 3. When the person sends `绑定 HMS-XXXXXXXX`, run:
 
@@ -180,7 +181,7 @@ Send the body above to `POST /me/payment/orders`. The response includes the
 order ID and, depending on the configured payment provider, `pay_url`, `qr_code`
 or another QR image field. Show that payment data to the same Hermes user and
 poll `GET /me/payment/orders/:id` for status. The module delegates order
-creation and callbacks to Sub2API's existing payment service; it does not mutate
+creation and callbacks to the existing account payment service; it does not mutate
 balances directly.
 
 ## Local Helper
@@ -269,7 +270,7 @@ WeChat. Do not send only a text URL when `media_path` is available.
 
 One installed skill can serve every Telegram and WeChat user. Each person must
 have a separate binding, and Hermes must derive `X-Hermes-User-ID` from the
-current platform event rather than from a shared configuration value. Sub2API
+current platform event rather than from a shared configuration value. The account service
 then maps that `(provider, provider_user_id)` pair to exactly one account, so a
 user can query only their own usage and create orders for their own account.
 
