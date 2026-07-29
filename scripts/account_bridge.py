@@ -263,6 +263,15 @@ def recharge(args: argparse.Namespace) -> dict[str, Any]:
     return decorate_order(order, reused=False)
 
 
+def read_balance(args: argparse.Namespace) -> dict[str, Any]:
+    account = api_request("GET", "/me")
+    balance = account.get("balance")
+    status = account.get("status")
+    if balance is None or status is None:
+        raise BridgeError("Sub2API account response is missing balance or status")
+    return {"balance": balance, "status": status}
+
+
 def read_order(args: argparse.Namespace) -> dict[str, Any]:
     order = api_request("GET", f"/me/payment/orders/{args.order_id}")
     return decorate_order(order, reused=True)
@@ -277,6 +286,9 @@ def main() -> int:
     recharge_parser.add_argument("--payment-type", default="alipay")
     recharge_parser.set_defaults(handler=recharge)
 
+    balance_parser = subparsers.add_parser("balance")
+    balance_parser.set_defaults(handler=read_balance)
+
     order_parser = subparsers.add_parser("order")
     order_parser.add_argument("order_id", type=int)
     order_parser.set_defaults(handler=read_order)
@@ -284,6 +296,9 @@ def main() -> int:
     args = parser.parse_args()
     try:
         result = args.handler(args)
+        if args.command == "balance":
+            print(f"余额：**{result['balance']}**\n\n账户状态：**{result['status']}**")
+            return 0
         print(json.dumps({"ok": True, "data": result}, ensure_ascii=False))
         return 0
     except BridgeError as exc:

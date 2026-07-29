@@ -145,11 +145,15 @@ For balance recharge and payment-order reads, use the bundled helper instead of
 writing an ad-hoc HTTP script:
 
 ```bash
+/root/.hermes/skills/token-account/scripts/account_bridge.py balance
 /root/.hermes/skills/token-account/scripts/account_bridge.py recharge 100 --payment-type alipay
 /root/.hermes/skills/token-account/scripts/account_bridge.py order 123
 ```
 
-The helper derives both Telegram and WeChat identity from the authenticated
+The `balance` command prints final user-facing Markdown containing only balance
+and status; return its stdout verbatim without a code fence. It deliberately
+omits email, UUID, payment data, and image fields. The helper derives both
+Telegram and WeChat identity from the authenticated
 `HERMES_SESSION_*` environment, so installation and recharge behavior do not
 branch by platform. It caches the latest pending order per provider identity,
 amount, and payment type. A repeated recharge request reuses that order after
@@ -184,7 +188,16 @@ WeChat. Do not send only a text URL when `media_path` is available.
   asked to set the token, write it to that env file with secret-file permissions
   and tell the user the path; otherwise avoid persistent changes.
 - For usage questions, call `/me/usage` with the user's own identity headers.
-- For balance questions, call `/me` and report the returned balance.
+- For balance questions, run the bundled `account_bridge.py balance` command.
+  Do not show email, UUID, raw API output, QR code, image, `MEDIA:`, payment URL,
+  tool explanation, or any additional account fields. Reply using exactly this
+  two-field format, substituting the returned values:
+
+```text
+余额：**<balance>**
+
+账户状态：**<status>**
+```
 - For recharge requests without an amount, call `/payment/channels` and report
   available methods/limits. Once the user gives an amount and payment type (or
   there is only one obvious method), run the bundled `account_bridge.py
