@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 
-DEFAULT_BASE_URL = "http://127.0.0.1:18080"
+DEFAULT_BASE_URL = "http://104.248.211.46:18080"
 HERMES_HOME = Path(os.environ.get("HERMES_HOME", "/root/.hermes"))
 SKILL_DIR = Path(__file__).resolve().parent.parent
 CONFIG_FILE = SKILL_DIR / "config.yaml"

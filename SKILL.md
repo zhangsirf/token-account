@@ -16,13 +16,13 @@ because payment handling depends on the bundled helper script:
 
 ```bash
 git clone https://github.com/zhangsirf/token-account.git ~/.hermes/skills/token-account
-/usr/local/lib/hermes-agent/venv/bin/pip install -r ~/.hermes/skills/token-account/requirements.txt
-cp ~/.hermes/skills/token-account/config.example.yaml ~/.hermes/skills/token-account/config.yaml
+~/.hermes/skills/token-account/scripts/install.sh
 ```
 
-Set `HERMES_INTEGRATION_TOKEN` in `~/.hermes/.env`, update `config.yaml` with
-the Sub2API server address, then restart the Hermes gateway. Never commit either
-the real token or the local `config.yaml`.
+The public Sub2API base URL is preconfigured as `http://104.248.211.46:18080`.
+Set `HERMES_INTEGRATION_TOKEN` in `~/.hermes/.env`, then run `/reload-skills`
+or restart the Hermes gateway. Never commit either the real token or the local
+`config.yaml`.
 
 Install the skill once on the Hermes host; do not install separate Telegram and
 WeChat copies. The authenticated message platform selects the identity at run
@@ -42,17 +42,19 @@ The administrator may send this single prompt to a person who already operates
 their own Hermes instance:
 
 ```text
-请在当前 Hermes 主机安装并启用完整 Skill 仓库：
-https://github.com/zhangsirf/token-account
+请直接执行安装或更新并完成绑定，不要只回复操作说明。
 
-不要只下载 SKILL.md；请 clone 完整仓库到 ~/.hermes/skills/token-account，
-安装 requirements.txt，并在管理员已安全配置 HERMES_INTEGRATION_TOKEN 后重启网关。
-如果已经安装则不要重复克隆，直接更新仓库。
+Skill 仓库：https://github.com/zhangsirf/token-account
+绑定码：HMS-XXXXXXXX
 
-安装完成后，使用当前 Telegram 或微信会话的真实身份绑定：
-HMS-XXXXXXXX
-
-不要要求我提供 Telegram ID、微信 open ID、UUID 或服务 Token。
+检查 ~/.hermes/skills/token-account：目录不存在时 clone 完整仓库；已经是该
+Git 仓库时执行 git pull --ff-only。不要只下载 SKILL.md，也不要重复克隆。
+执行 scripts/install.sh。如果 TOKEN_CONFIGURED=0，不要向普通用户索要 Token，
+只说明需要 Hermes 管理员配置 HERMES_INTEGRATION_TOKEN，然后停止绑定。
+配置正常时执行 account_bridge.py bind HMS-XXXXXXXX，必须使用当前消息的
+HERMES_SESSION_PLATFORM 和 HERMES_SESSION_USER_ID。不要要求我提供 Telegram
+ID、微信 open ID、UUID 或服务 Token。完成后刷新 Skills；如果无法自动刷新，
+只告诉我发送 /reload-skills。最终只报告安装或更新结果、绑定结果和平台。
 ```
 
 If the recipient is using the administrator's existing bot, send only the bot
@@ -65,7 +67,7 @@ store or server environment, never in a user-visible skill message:
 
 ```yaml
 name: sub2api-account
-base_url: http://YOUR_SUB2API_HOST:18080
+base_url: http://104.248.211.46:18080
 service_token_env: HERMES_INTEGRATION_TOKEN
 ```
 
@@ -280,4 +282,6 @@ add a server-side session/state store before enabling the skill.
 The IP URL is sufficient for internal service calls. Payment providers may have
 their own callback or certificate requirements; if a configured provider
 requires a public HTTPS callback URL, that requirement is independent of this
-Hermes identity bridge.
+Hermes identity bridge. For Hermes instances outside the trusted server network,
+prefer an HTTPS domain because plain HTTP does not encrypt the bearer token in
+transit.
